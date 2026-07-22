@@ -1,0 +1,91 @@
+-- credits to https://www.youtube.com/@x13-m5w
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local function createHighlight(character)
+    local h = Instance.new("Highlight")
+    h.Name = "FlingHighlight"
+    h.FillColor = Color3.fromRGB(255, 0, 0)
+    h.OutlineColor = Color3.fromRGB(255, 0, 0)
+    h.FillTransparency = 0.7
+    h.OutlineTransparency = 0
+    h.Parent = character
+    return h
+end
+
+local function pulse(highlight)
+    task.spawn(function()
+        while highlight.Parent do
+            for i = 0.7, 0.2, -0.1 do
+                highlight.FillTransparency = i
+                task.wait(0.03) 
+            end
+            for i = 0.2, 0.7, 0.1 do
+                highlight.FillTransparency = i
+                task.wait(0.03)
+            end
+        end
+    end)
+end
+
+local function setupCharacter(character, player)
+    local root = character:WaitForChild("HumanoidRootPart")
+
+    local lastVel = Vector3.zero
+    local lastAng = Vector3.zero
+    local flingActive = false
+    local flingTimeout = 0
+    local highlight = nil
+
+    RunService.Heartbeat:Connect(function(dt)
+        if not root.Parent then return end
+
+        local vel = root.AssemblyLinearVelocity
+        local ang = root.AssemblyAngularVelocity
+        local velDelta = (vel - lastVel).Magnitude
+        local angDelta = (ang - lastAng).Magnitude
+
+        if flingTimeout > 0 then
+            flingTimeout -= dt
+        end
+
+        if velDelta > 1500 or angDelta > 200 then
+            flingTimeout = 0.4
+            if not flingActive then
+                flingActive = true
+                highlight = createHighlight(character)
+                pulse(highlight)
+                print("| FLING DETECTOR | " .. player.DisplayName .. " (@" .. player.Name .. "): Enabled Fling")
+            end
+        end
+
+        if flingActive and flingTimeout <= 0 then
+            flingActive = false
+
+            if highlight then
+                highlight:Destroy()
+                highlight = nil
+            end
+        end
+
+        lastVel = vel
+        lastAng = ang
+    end)
+end
+
+local function onPlayerAdded(player)
+    player.CharacterAdded:Connect(function(char)
+        setupCharacter(char, player)
+    end)
+
+    if player.Character then
+        setupCharacter(player.Character, player)
+    end
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+
+for _, plr in ipairs(Players:GetPlayers()) do
+    onPlayerAdded(plr)
+end
