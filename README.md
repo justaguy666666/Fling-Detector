@@ -1,0 +1,1 @@
+Fling detection system that highlights any player who starts flinging and prints their display name and username when it happens. <img width="1672" height="807" alt="image" src="https://github.com/user-attachments/assets/f0064192-f4a8-4a84-b197-5b5ae276ab9e" />
